@@ -1,0 +1,7 @@
+.atlas_auth.json
+.atlas_auth.tmp
+.env
+.venv/
+.vscode/
+/Data
+__pycache__/

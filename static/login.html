@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#214b3d">
+  <title>Sign in · Atlas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/login.css">
+  <script src="/static/login.js" defer></script>
+</head>
+<body>
+  <main class="auth-shell">
+    <section class="auth-intro" aria-label="Atlas introduction">
+      <a class="auth-brand" href="/login" aria-label="Atlas home">a<span>.</span></a>
+      <div class="intro-copy">
+        <span class="intro-kicker"><span class="online-dot"></span> YOUR KNOWLEDGE, IN ONE PLACE</span>
+        <h1>Curiosity<br>has a home.</h1>
+        <p>Find clear answers across your knowledge library, with sources close at hand.</p>
+      </div>
+      <div class="orbit-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+        <span class="orbit-core">a<span>.</span></span>
+        <span class="orbit-point point-one"></span><span class="orbit-point point-two"></span><span class="orbit-point point-three"></span>
+      </div>
+      <div class="intro-footer"><span>ATLAS KNOWLEDGE ASSISTANT</span><span>PRIVATE WORKSPACE</span></div>
+    </section>
+
+    <section class="auth-side" aria-label="Account access">
+      <div class="auth-topline"><span>Knowledge desk</span><span class="crumb-slash">/</span><strong id="top-mode">Sign in</strong></div>
+      <div class="auth-form-wrap">
+        <div class="form-heading"><span class="form-mark">a<span>.</span></span><span class="eyebrow" id="form-eyebrow">WELCOME BACK</span></div>
+        <h2 id="form-title">Sign in to Atlas</h2>
+        <p class="form-description" id="form-description">Enter your workspace credentials to continue.</p>
+
+        <form id="auth-form" novalidate>
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" minlength="3" maxlength="40" required placeholder="Your username">
+
+          <div class="password-label"><label for="password">Password</label><span id="password-hint"></span></div>
+          <div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Your password"><button id="toggle-password" type="button" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button></div>
+
+          <p class="form-error" id="form-error" role="alert" aria-live="polite"></p>
+          <button class="submit-button" id="submit-button" type="submit"><span id="submit-label">Sign in</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </form>
+        <p class="setup-note" id="setup-note" hidden>Your account is stored in this local Atlas workspace. Use a unique password and keep it private.</p>
+        <p class="mode-switch" id="mode-switch"><span id="switch-prompt">New to Atlas?</span> <button id="switch-mode" type="button">Create an account</button></p>
+      </div>
+      <div class="auth-bottom"><span><span class="secure-dot"></span>Session protected</span><span id="auth-footer">ATLAS · LOCAL ACCESS</span></div>
+    </section>
+  </main>
+</body>
+</html>

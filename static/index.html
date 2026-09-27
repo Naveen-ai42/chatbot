@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ee">
+  <title>Atlas Knowledge Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="workspace">
+    <aside class="rail" aria-label="Workspace navigation">
+      <a class="brand-mark" href="/" aria-label="Atlas knowledge assistant home">a<span>.</span></a>
+      <div class="rail-tools">
+        <button class="rail-button active" aria-label="Customer conversations" title="Conversations">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 10h8M8 13.5h5"/></svg>
+        </button>
+        <button class="rail-button" aria-label="Help center" title="Help center">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.3a2.4 2.4 0 1 1 3.9 1.9c-1 .8-1.6 1.1-1.6 2.3M12 16.8v.1"/></svg>
+        </button>
+      </div>
+      <div class="rail-bottom"><span class="avatar avatar-agent">NS</span></div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>Knowledge desk</span><span class="crumb-slash">/</span><strong>Assistant</strong></div>
+        <div class="topbar-right"><span class="team-label"><span class="online-dot"></span>Knowledge library</span><span class="topbar-divider"></span><span class="avatar avatar-agent">AI</span><button class="logout-button" id="logout-button" type="button" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5M14 8l4 4-4 4M18 12H9"/></svg><span>Sign out</span></button></div>
+      </header>
+
+      <div class="content-layout">
+        <section class="conversation" aria-label="Customer service conversation">
+          <div class="conversation-header">
+            <div class="conversation-title"><span class="bot-avatar"><span></span></span><div><h1>Ask Atlas</h1><p><span class="online-dot"></span><span id="mode-label">Connecting to knowledge base</span></p></div></div>
+            <button class="more-button" aria-label="Conversation options" title="Conversation options"><span></span><span></span><span></span></button>
+          </div>
+
+          <div class="chat-scroll" id="chat-scroll" aria-live="polite">
+            <div class="day-divider"><span></span><p>TODAY</p><span></span></div>
+            <div class="message-row bot-row">
+              <span class="message-avatar">n.</span>
+              <div class="message-content"><span class="sender">ATLAS <time>JUST NOW</time></span><div class="bubble bot-bubble">Hello! You can chat with me, ask about a topic, or ask how to reach a person. For information questions, I'll look for a useful source and show you what I used.</div></div>
+            </div>
+            <div class="suggestions" id="suggestions" aria-label="Suggested questions">
+              <button class="suggestion" data-message="Hello!">Say hello <span>↗</span></button>
+              <button class="suggestion" data-message="How does photosynthesis work?">How plants make food <span>↗</span></button>
+              <button class="suggestion" data-message="How can I protect my online accounts?">Online safety basics <span>↗</span></button>
+              <button class="suggestion" data-message="What are some ways to improve my sleep?">Better sleep habits <span>↗</span></button>
+              <button class="suggestion" data-message="I want to talk to a human">Talk to a person <span>↗</span></button>
+            </div>
+            <div id="messages"></div>
+          </div>
+
+          <form class="composer" id="chat-form">
+            <label class="sr-only" for="message-input">Ask a question</label>
+            <textarea id="message-input" name="message" rows="1" placeholder="Ask anything..." maxlength="2000" required></textarea>
+            <div class="composer-footer"><span class="composer-hint">Enter to send <span>·</span> Shift + Enter for a new line</span><button class="send-button" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 14-7-5.5 14-2.3-5.7L5 12Z"/><path d="m11.2 13.3 3.1-3.1"/></svg></button></div>
+          </form>
+          <p class="privacy-note">Answers use the knowledge sources listed beside this conversation.</p>
+        </section>
+
+        <aside class="details-panel" aria-label="Knowledge library">
+          <div class="details-heading"><h2>Knowledge library</h2><span class="detail-status"><span class="online-dot"></span><span id="source-count">SOURCES</span></span></div>
+          <div class="details-block"><span class="eyebrow">ASSISTANT</span><div class="assistant-detail"><span class="bot-avatar small"><span></span></span><div><strong>Atlas</strong><span id="detail-mode">Grounded answers ready</span></div></div></div>
+          <div class="details-rule"></div>
+          <div class="details-block"><span class="eyebrow">EXPLORE TOPICS</span><div class="topic-list"><button data-message="Explain how solar panels generate electricity">Science & nature <span>↗</span></button><button data-message="What is two-factor authentication and why use it?">Technology & digital life <span>↗</span></button><button data-message="What makes a balanced meal?">Health & wellbeing <span>↗</span></button><button data-message="How do I make a simple monthly budget?">Money basics <span>↗</span></button><button data-message="How can I learn a new skill effectively?">Learning & work <span>↗</span></button><button data-message="I want to talk to a human">Human support <span>↗</span></button></div></div>
+          <div class="details-rule"></div>
+          <div class="details-block sources-block"><div class="sources-heading"><span class="eyebrow">YOUR SOURCES</span><button class="upload-button" id="add-source" type="button" title="Add a Markdown or text source"><span aria-hidden="true">+</span> Add sources</button><input id="source-input" type="file" accept=".md,.txt,text/markdown,text/plain" multiple hidden></div><div class="source-list" id="source-list"><span class="source-loading">Loading sources...</span></div><p class="upload-status" id="upload-status" aria-live="polite"></p></div>
+          <div class="details-footer"><span class="online-dot"></span>Retrieved sources appear under each answer</div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
