@@ -3,52 +3,176 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#214b3d">
-  <title>Sign in · Atlas</title>
+  <meta name="theme-color" content="#080b11">
+  <title>Enter AI Decision Battle Arena · Authentication</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/login.css">
-  <script src="/static/login.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/login.css?v=2.5">
+  <script src="/static/i18n.js?v=1.6" defer></script>
+  <script src="/static/login.js?v=2.3" defer></script>
 </head>
 <body>
   <main class="auth-shell">
-    <section class="auth-intro" aria-label="Atlas introduction">
-      <a class="auth-brand" href="/login" aria-label="Atlas home">a<span>.</span></a>
+    <!-- Brand Hero Side -->
+    <section class="auth-intro" aria-label="AI Decision Battle Overview">
+      <div class="auth-brand-badge">
+        <span class="brand-swords">⚔️</span>
+        <span class="brand-text">AI DECISION BATTLE</span>
+      </div>
+
       <div class="intro-copy">
-        <span class="intro-kicker"><span class="online-dot"></span> YOUR KNOWLEDGE, IN ONE PLACE</span>
-        <h1>Curiosity<br>has a home.</h1>
-        <p>Find clear answers across your knowledge library, with sources close at hand.</p>
+        <span class="intro-kicker"><span class="pulse-dot"></span> MULTI-AGENT DECISION ENGINE</span>
+        <h1>Stop Guessing.<br>Let 5 AI Agents Battle It Out.</h1>
+        <p>PennyWise, TurboMax, Aegis, Harmony & OmniJudge evaluate contenders from cost, speed, durability, ergonomics, and risk to deliver actionable consensus.</p>
+
+        <div class="features-pill-row">
+          <span class="feature-chip">🥊 Cross-Fire Debates</span>
+          <span class="feature-chip">⚖️ Live AHP Sliders</span>
+          <span class="feature-chip">🏆 Arbiter Synthesis</span>
+        </div>
       </div>
-      <div class="orbit-art" aria-hidden="true">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
-        <span class="orbit-core">a<span>.</span></span>
-        <span class="orbit-point point-one"></span><span class="orbit-point point-two"></span><span class="orbit-point point-three"></span>
+
+      <div class="intro-footer">
+        <span>POWERED BY MULTI-CRITERIA DECISION ANALYSIS (MCDA)</span>
+        <span>LOCAL PRIVATE ACCESS</span>
       </div>
-      <div class="intro-footer"><span>ATLAS KNOWLEDGE ASSISTANT</span><span>PRIVATE WORKSPACE</span></div>
     </section>
 
-    <section class="auth-side" aria-label="Account access">
-      <div class="auth-topline"><span>Knowledge desk</span><span class="crumb-slash">/</span><strong id="top-mode">Sign in</strong></div>
-      <div class="auth-form-wrap">
-        <div class="form-heading"><span class="form-mark">a<span>.</span></span><span class="eyebrow" id="form-eyebrow">WELCOME BACK</span></div>
-        <h2 id="form-title">Sign in to Atlas</h2>
-        <p class="form-description" id="form-description">Enter your workspace credentials to continue.</p>
-
-        <form id="auth-form" novalidate>
-          <label for="username">Username</label>
-          <input id="username" name="username" type="text" autocomplete="username" minlength="3" maxlength="40" required placeholder="Your username">
-
-          <div class="password-label"><label for="password">Password</label><span id="password-hint"></span></div>
-          <div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Your password"><button id="toggle-password" type="button" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button></div>
-
-          <p class="form-error" id="form-error" role="alert" aria-live="polite"></p>
-          <button class="submit-button" id="submit-button" type="submit"><span id="submit-label">Sign in</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-        </form>
-        <p class="setup-note" id="setup-note" hidden>Your account is stored in this local Atlas workspace. Use a unique password and keep it private.</p>
-        <p class="mode-switch" id="mode-switch"><span id="switch-prompt">New to Atlas?</span> <button id="switch-mode" type="button">Create an account</button></p>
+    <!-- Auth Form Side -->
+    <section class="auth-side" aria-label="Access Control">
+      <div class="auth-topline">
+        <div class="brand-crumb">
+          <span>Decision Arena</span>
+          <span class="crumb-slash">/</span>
+          <strong id="top-mode-title">Access Portal</strong>
+        </div>
+        <div class="auth-topline-actions">
+          <label class="website-language-control auth-language-control" for="login-website-language">
+            <span aria-hidden="true">🌐</span>
+            <span class="website-language-label">Website language</span>
+            <select id="login-website-language" data-site-language aria-label="Website language">
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+              <option value="bn">বাংলা</option>
+              <option value="te">తెలుగు</option>
+              <option value="mr">मराठी</option>
+              <option value="ta">தமிழ்</option>
+              <option value="ur">اردو</option>
+              <option value="gu">ગુજરાતી</option>
+              <option value="kn">ಕನ್ನಡ</option>
+              <option value="or">ଓଡ଼ିଆ</option>
+              <option value="ml">മലയാളം</option>
+            </select>
+          </label>
+          <div class="server-status-pill">
+            <span class="status-indicator"></span>
+            <span>Online</span>
+          </div>
+        </div>
       </div>
-      <div class="auth-bottom"><span><span class="secure-dot"></span>Session protected</span><span id="auth-footer">ATLAS · LOCAL ACCESS</span></div>
+
+      <div class="auth-form-wrap">
+        <!-- Already Authenticated Notice Banner (hidden by default) -->
+        <div class="active-session-card" id="active-session-card" hidden style="display: none;">
+          <div class="active-session-header">
+            <span class="session-avatar">👤</span>
+            <div>
+              <div class="session-label">CURRENT ACTIVE SESSION</div>
+              <strong class="session-user" id="active-user-name">Guest Explorer</strong>
+            </div>
+          </div>
+          <div class="active-session-buttons">
+            <a href="/" class="btn-continue-arena">
+              <span>🥊</span> Enter Decision Arena
+            </a>
+            <button type="button" class="btn-switch-user" id="btn-switch-user">
+              Sign Out / Switch User
+            </button>
+          </div>
+        </div>
+
+        <div id="auth-main-panel">
+          <div class="form-heading">
+            <span class="form-mark">🥊</span>
+            <div>
+              <span class="eyebrow" id="form-eyebrow">ARENA GATEWAY</span>
+              <h2 id="form-title">Enter Decision Arena</h2>
+            </div>
+          </div>
+          <p class="form-description" id="form-description">Launch directly as guest or sign in with your local account.</p>
+
+          <!-- 1-Click Instant Guest Pass Button -->
+          <button class="guest-pass-button" id="guest-button" type="button" title="Instant 1-click launch">
+            <span class="guest-icon">⚡</span>
+            <div class="guest-text">
+              <strong>Instant Demo Access (Guest Pass)</strong>
+              <small>No registration needed · 1-click launch</small>
+            </div>
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </button>
+
+          <!-- Quick Fill Shortcut for Naveen -->
+          <div class="quick-chips-row">
+            <span class="quick-label">Quick fill:</span>
+            <button type="button" class="quick-chip" id="chip-naveen" title="Auto-fill Naveen account">👤 naveen</button>
+            <button type="button" class="quick-chip" id="chip-guest" title="Quick Guest">⚡ Guest</button>
+          </div>
+
+          <div class="auth-divider"><span>OR ACCOUNT ACCESS</span></div>
+
+          <!-- Auth Mode Tabs (Sign In / Register / Reset) -->
+          <div class="auth-tab-bar" role="tablist">
+            <button class="tab-btn active" id="tab-login" type="button" role="tab" aria-selected="true">Sign In</button>
+            <button class="tab-btn" id="tab-register" type="button" role="tab" aria-selected="false">Create Account</button>
+            <button class="tab-btn" id="tab-reset" type="button" role="tab" aria-selected="false">Reset Password</button>
+          </div>
+
+          <!-- Form Error / Success Message Alert -->
+          <div class="form-alert" id="form-alert" role="alert" aria-live="polite" hidden style="display: none;"></div>
+
+          <form id="auth-form" novalidate>
+            <div class="form-group">
+              <label for="username">Username</label>
+              <input id="username" name="username" type="text" autocomplete="username" minlength="3" maxlength="40" required placeholder="e.g. naveen">
+            </div>
+
+            <div class="form-group">
+              <div class="password-label-row">
+                <label for="password" id="password-field-label">Password</label>
+                <span id="password-hint"></span>
+              </div>
+              <div class="password-input-wrap">
+                <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Your password">
+                <button id="toggle-password" type="button" aria-label="Show password" title="Show password">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"/>
+                    <circle cx="12" cy="12" r="2.5"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button class="submit-button" id="submit-button" type="submit">
+              <span id="submit-label">Sign in to Battle Arena</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M13 6l6 6-6 6"/>
+              </svg>
+            </button>
+          </form>
+
+          <p class="auth-helper-tip" id="auth-helper-tip">
+            Need help? Pre-configured account: username <strong>naveen</strong> / password <strong>naveen123</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="auth-bottom">
+        <span><span class="secure-dot"></span>Session Protected</span>
+        <span>AI DECISION BATTLE · MULTI-AGENT ARENA</span>
+      </div>
     </section>
   </main>
 </body>

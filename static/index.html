@@ -3,77 +3,794 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f4ee">
-  <title>Atlas Knowledge Assistant</title>
+  <meta name="theme-color" content="#080b11">
+  <title>AI Decision Battle · Multi-Agent Decision Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/styles.css">
-  <script src="/static/app.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css?v=3.4">
+  <script src="/static/i18n.js?v=1.6" defer></script>
+  <script src="/static/app.js?v=3.2" defer></script>
 </head>
 <body>
-  <div class="workspace">
-    <aside class="rail" aria-label="Workspace navigation">
-      <a class="brand-mark" href="/" aria-label="Atlas knowledge assistant home">a<span>.</span></a>
-      <div class="rail-tools">
-        <button class="rail-button active" aria-label="Customer conversations" title="Conversations">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 10h8M8 13.5h5"/></svg>
+  <div class="app-layout">
+    <!-- Top Navigation Bar -->
+    <header class="top-nav" aria-label="Main Navigation">
+      <div class="nav-brand">
+        <span class="brand-icon">🥊</span>
+        <div class="brand-titles">
+          <span class="brand-name">AI DECISION BATTLE</span>
+          <span class="brand-tagline">Multi-Agent Support Arena</span>
+        </div>
+      </div>
+
+      <!-- Quick Preset Selector Pills -->
+      <div class="preset-pill-bar" id="preset-pill-bar" role="tablist" aria-label="Featured Battles">
+        <!-- Rendered dynamically via JS -->
+      </div>
+
+      <div class="nav-actions">
+        <label class="website-language-control" for="website-language">
+          <span aria-hidden="true">🌐</span>
+          <span class="website-language-label">Website language</span>
+          <select id="website-language" data-site-language aria-label="Website language">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+            <option value="bn">বাংলা</option>
+            <option value="te">తెలుగు</option>
+            <option value="mr">मराठी</option>
+            <option value="ta">தமிழ்</option>
+            <option value="ur">اردو</option>
+            <option value="gu">ગુજરાતી</option>
+            <option value="kn">ಕನ್ನಡ</option>
+            <option value="or">ଓଡ଼ିଆ</option>
+            <option value="ml">മലയാളം</option>
+          </select>
+        </label>
+        <button class="nav-btn ghost" id="btn-multilingual-chat" type="button" title="Test multilingual chat, sentiment escalation & session expiry">
+          <span>💬</span> Support Chat
         </button>
-        <button class="rail-button" aria-label="Help center" title="Help center">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.3a2.4 2.4 0 1 1 3.9 1.9c-1 .8-1.6 1.1-1.6 2.3M12 16.8v.1"/></svg>
+        <button class="nav-btn ghost" id="btn-doc-analyser" type="button" title="Analyse invoices, screenshots, PDFs & product images">
+          <span>🔍</span> Document Analyser
+        </button>
+        <button class="nav-btn ghost" id="btn-ticket-hub" type="button" title="Convert unresolved conversations into structured support tickets">
+          <span>🎫</span> Support Tickets
+        </button>
+        <button class="nav-btn ghost" id="btn-how-it-works" type="button" title="Learn how the 5 agents evaluate and decide">
+          <span>💡</span> Guide
+        </button>
+        <button class="nav-btn primary" id="btn-custom-battle" type="button" title="Create a custom AI decision battle">
+          <span>✨</span> New Battle
+        </button>
+        <button class="nav-btn secondary" id="btn-export-report" type="button" title="Export executive decision brief">
+          <span>📥</span> Export
+        </button>
+        <div class="user-pill" id="user-badge" title="Active session">
+          <span class="user-status-dot"></span>
+          <span id="user-name-display">Guest User</span>
+        </div>
+        <button class="nav-btn icon-only" id="btn-logout" type="button" title="Sign out / Switch user">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
         </button>
       </div>
-      <div class="rail-bottom"><span class="avatar avatar-agent">NS</span></div>
-    </aside>
+    </header>
 
-    <main class="main-panel">
-      <header class="topbar">
-        <div class="breadcrumbs"><span>Knowledge desk</span><span class="crumb-slash">/</span><strong>Assistant</strong></div>
-        <div class="topbar-right"><span class="team-label"><span class="online-dot"></span>Knowledge library</span><span class="topbar-divider"></span><span class="avatar avatar-agent">AI</span><button class="logout-button" id="logout-button" type="button" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5M14 8l4 4-4 4M18 12H9"/></svg><span>Sign out</span></button></div>
-      </header>
+    <!-- Main Arena Container -->
+    <main class="arena-container">
+      <!-- Scenario Overview Header -->
+      <section class="scenario-hero" id="scenario-hero">
+        <div class="scenario-hero-content">
+          <div class="scenario-badge-row">
+            <span class="chip category-chip" id="scenario-category">Tech & Gadgets</span>
+            <span class="chip budget-chip" id="scenario-budget">Budget: ₹55,000</span>
+            <span class="chip status-chip"><span class="pulse-dot"></span> 5 AI Agents Active</span>
+          </div>
+          <h1 class="scenario-title" id="scenario-title">Best Laptop Under ₹55,000 for Coding, Battery Life & Entertainment</h1>
+          <p class="scenario-desc" id="scenario-desc">Comparing leading options for computer science students and developers balancing multi-tab compilation, campus battery endurance, and entertainment.</p>
+        </div>
+        <div class="scenario-quick-stats" id="scenario-quick-stats">
+          <div class="stat-box">
+            <span class="stat-num" id="stat-options-count">4</span>
+            <span class="stat-label">Contenders</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num">5</span>
+            <span class="stat-label">AI Agents</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num">4</span>
+            <span class="stat-label">Battle Rounds</span>
+          </div>
+        </div>
+      </section>
 
-      <div class="content-layout">
-        <section class="conversation" aria-label="Customer service conversation">
-          <div class="conversation-header">
-            <div class="conversation-title"><span class="bot-avatar"><span></span></span><div><h1>Ask Atlas</h1><p><span class="online-dot"></span><span id="mode-label">Connecting to knowledge base</span></p></div></div>
-            <button class="more-button" aria-label="Conversation options" title="Conversation options"><span></span><span></span><span></span></button>
+      <!-- AI Agents Roster Showcase -->
+      <section class="agent-roster-section" aria-label="AI Agents Roster">
+        <div class="section-header-compact">
+          <div class="roster-heading-left">
+            <h2>THE AI COMBATANTS</h2>
+            <p>Each agent evaluates candidates through their unique philosophy and specialized weighting.</p>
+          </div>
+          <div class="roster-hint-pill">
+            <span>✨ Click any agent to view their pick</span>
+          </div>
+        </div>
+        <div class="agent-cards-grid" id="agent-cards-grid">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- Battle Rounds Stage Navigator -->
+      <section class="battle-stage-card">
+        <nav class="round-tabs-nav" role="tablist">
+          <button class="round-tab active" data-round="1" id="tab-round-1" role="tab" aria-selected="true">
+            <span class="round-num">1</span>
+            <div class="round-tab-text">
+              <strong>Agent Stand & Pitches</strong>
+              <small>Specialized Rankings</small>
+            </div>
+          </button>
+          <button class="round-tab" data-round="2" id="tab-round-2" role="tab" aria-selected="false">
+            <span class="round-num">2</span>
+            <div class="round-tab-text">
+              <strong>Cross-Fire Debate</strong>
+              <small>Heated Rebuttals & Clashes</small>
+            </div>
+          </button>
+          <button class="round-tab" data-round="3" id="tab-round-3" role="tab" aria-selected="false">
+            <span class="round-num">3</span>
+            <div class="round-tab-text">
+              <strong>Multi-Criteria Scoreboard</strong>
+              <small>Live Interactive Tuner</small>
+            </div>
+          </button>
+          <button class="round-tab" data-round="4" id="tab-round-4" role="tab" aria-selected="false">
+            <span class="round-num">4</span>
+            <div class="round-tab-text">
+              <strong>Grand Arbiter Verdict</strong>
+              <small>Synthesis & Winner</small>
+            </div>
+          </button>
+        </nav>
+
+        <!-- Round 1: Agent Stand & Pitches -->
+        <div class="round-view active" id="view-round-1" role="tabpanel">
+          <div class="round-header">
+            <div>
+              <h3>Round 1: Initial Stances & Champion Pitches</h3>
+              <p>Every AI agent examines the options based on their specialized priorities and crowns their individual champion.</p>
+            </div>
+            <div class="round-badge">Stage 1 of 4</div>
+          </div>
+          <div class="pitches-grid" id="pitches-grid">
+            <!-- Rendered by JS -->
           </div>
 
-          <div class="chat-scroll" id="chat-scroll" aria-live="polite">
-            <div class="day-divider"><span></span><p>TODAY</p><span></span></div>
-            <div class="message-row bot-row">
-              <span class="message-avatar">n.</span>
-              <div class="message-content"><span class="sender">ATLAS <time>JUST NOW</time></span><div class="bubble bot-bubble">Hello! You can chat with me, ask about a topic, or ask how to reach a person. For information questions, I'll look for a useful source and show you what I used.</div></div>
+          <!-- Round Navigation Footer -->
+          <div class="round-nav-footer">
+            <div class="step-guide-text">Next: See agents challenge each other's champion choices in Round 2.</div>
+            <button class="btn-step-next" type="button" data-goto="2">
+              Proceed to Round 2: Cross-Fire Debate ➔
+            </button>
+          </div>
+        </div>
+
+        <!-- Round 2: Cross-Fire Clashes & Rebuttals -->
+        <div class="round-view" id="view-round-2" role="tabpanel" hidden style="display: none;">
+          <div class="round-header">
+            <div>
+              <h3>Round 2: Cross-Fire Debate & Counter-Attacks</h3>
+              <p>Agents challenge rival picks, exposing hidden thermal bottlenecks, diminishing budget returns, and durability risks.</p>
             </div>
-            <div class="suggestions" id="suggestions" aria-label="Suggested questions">
-              <button class="suggestion" data-message="Hello!">Say hello <span>↗</span></button>
-              <button class="suggestion" data-message="How does photosynthesis work?">How plants make food <span>↗</span></button>
-              <button class="suggestion" data-message="How can I protect my online accounts?">Online safety basics <span>↗</span></button>
-              <button class="suggestion" data-message="What are some ways to improve my sleep?">Better sleep habits <span>↗</span></button>
-              <button class="suggestion" data-message="I want to talk to a human">Talk to a person <span>↗</span></button>
-            </div>
-            <div id="messages"></div>
+            <div class="round-badge">Stage 2 of 4</div>
+          </div>
+          <div class="clashes-feed" id="clashes-feed">
+            <!-- Rendered by JS -->
           </div>
 
-          <form class="composer" id="chat-form">
-            <label class="sr-only" for="message-input">Ask a question</label>
-            <textarea id="message-input" name="message" rows="1" placeholder="Ask anything..." maxlength="2000" required></textarea>
-            <div class="composer-footer"><span class="composer-hint">Enter to send <span>·</span> Shift + Enter for a new line</span><button class="send-button" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 14-7-5.5 14-2.3-5.7L5 12Z"/><path d="m11.2 13.3 3.1-3.1"/></svg></button></div>
-          </form>
-          <p class="privacy-note">Answers use the knowledge sources listed beside this conversation.</p>
-        </section>
+          <!-- Round Navigation Footer -->
+          <div class="round-nav-footer">
+            <button class="btn-step-prev" type="button" data-goto="1">⬅️ Back to Pitches</button>
+            <div class="step-guide-text">Next: Fine-tune priority weights on the interactive scoreboard.</div>
+            <button class="btn-step-next" type="button" data-goto="3">
+              Proceed to Round 3: Live Scoreboard ➔
+            </button>
+          </div>
+        </div>
 
-        <aside class="details-panel" aria-label="Knowledge library">
-          <div class="details-heading"><h2>Knowledge library</h2><span class="detail-status"><span class="online-dot"></span><span id="source-count">SOURCES</span></span></div>
-          <div class="details-block"><span class="eyebrow">ASSISTANT</span><div class="assistant-detail"><span class="bot-avatar small"><span></span></span><div><strong>Atlas</strong><span id="detail-mode">Grounded answers ready</span></div></div></div>
-          <div class="details-rule"></div>
-          <div class="details-block"><span class="eyebrow">EXPLORE TOPICS</span><div class="topic-list"><button data-message="Explain how solar panels generate electricity">Science & nature <span>↗</span></button><button data-message="What is two-factor authentication and why use it?">Technology & digital life <span>↗</span></button><button data-message="What makes a balanced meal?">Health & wellbeing <span>↗</span></button><button data-message="How do I make a simple monthly budget?">Money basics <span>↗</span></button><button data-message="How can I learn a new skill effectively?">Learning & work <span>↗</span></button><button data-message="I want to talk to a human">Human support <span>↗</span></button></div></div>
-          <div class="details-rule"></div>
-          <div class="details-block sources-block"><div class="sources-heading"><span class="eyebrow">YOUR SOURCES</span><button class="upload-button" id="add-source" type="button" title="Add a Markdown or text source"><span aria-hidden="true">+</span> Add sources</button><input id="source-input" type="file" accept=".md,.txt,text/markdown,text/plain" multiple hidden></div><div class="source-list" id="source-list"><span class="source-loading">Loading sources...</span></div><p class="upload-status" id="upload-status" aria-live="polite"></p></div>
-          <div class="details-footer"><span class="online-dot"></span>Retrieved sources appear under each answer</div>
-        </aside>
-      </div>
+        <!-- Round 3: Multi-Criteria Scoreboard & Live Weight Tuner -->
+        <div class="round-view" id="view-round-3" role="tabpanel" hidden style="display: none;">
+          <div class="round-header">
+            <div>
+              <h3>Round 3: Multi-Criteria Decision Scoreboard</h3>
+              <p>Drag the priority sliders or select a profile below. Scores and rankings re-calculate in real time!</p>
+            </div>
+            <div class="view-mode-toggle">
+              <button class="mode-toggle-btn active" id="btn-view-cards" type="button">📊 Podium Cards</button>
+              <button class="mode-toggle-btn" id="btn-view-matrix" type="button">📑 Detailed Matrix</button>
+            </div>
+          </div>
+
+          <!-- Interactive Weight Tuner Sliders -->
+          <div class="weights-tuner-card">
+            <div class="weights-header">
+              <div class="tuner-title-group">
+                <span class="tuner-title">🎛️ Customize Decision Priorities</span>
+                <span class="tuner-sub">Normalized Multi-Criteria Weighting</span>
+              </div>
+              
+              <!-- Quick Preset Profile Chips -->
+              <div class="preset-profiles-row">
+                <span class="profile-label">Quick Profiles:</span>
+                <button type="button" class="profile-chip" data-profile="balanced">⚖️ Balanced</button>
+                <button type="button" class="profile-chip" data-profile="budget">💰 Budget Value</button>
+                <button type="button" class="profile-chip" data-profile="performance">⚡ Raw Power</button>
+                <button type="button" class="profile-chip" data-profile="reliability">🛡️ Durability</button>
+                <button type="button" class="profile-chip" data-profile="ux">🎯 Everyday UX</button>
+                <button class="btn-reset-weights" id="btn-reset-weights" type="button" title="Reset to preset defaults">↺ Reset</button>
+              </div>
+            </div>
+
+            <div class="weight-sliders-row" id="weight-sliders-row">
+              <div class="weight-control">
+                <div class="control-label">
+                  <span>💰 Cost & Value</span>
+                  <strong id="label-weight-cost">25%</strong>
+                </div>
+                <input type="range" id="slider-cost" min="0" max="100" value="25" class="weight-slider slider-cost">
+                <small class="control-desc">Price savings, maintenance & value/rupee</small>
+              </div>
+
+              <div class="weight-control">
+                <div class="control-label">
+                  <span>⚡ Performance</span>
+                  <strong id="label-weight-performance">30%</strong>
+                </div>
+                <input type="range" id="slider-performance" min="0" max="100" value="30" class="weight-slider slider-perf">
+                <small class="control-desc">Processor speed, compilation & benchmarks</small>
+              </div>
+
+              <div class="weight-control">
+                <div class="control-label">
+                  <span>🛡️ Reliability</span>
+                  <strong id="label-weight-reliability">15%</strong>
+                </div>
+                <input type="range" id="slider-reliability" min="0" max="100" value="15" class="weight-slider slider-rel">
+                <small class="control-desc">Build quality, thermals & drop endurance</small>
+              </div>
+
+              <div class="weight-control">
+                <div class="control-label">
+                  <span>🎯 Practical UX</span>
+                  <strong id="label-weight-practical">25%</strong>
+                </div>
+                <input type="range" id="slider-practical" min="0" max="100" value="25" class="weight-slider slider-prac">
+                <small class="control-desc">Battery runtime, display quality & weight</small>
+              </div>
+
+              <div class="weight-control">
+                <div class="control-label">
+                  <span>⚠️ Risk Defense</span>
+                  <strong id="label-weight-risk">5%</strong>
+                </div>
+                <input type="range" id="slider-risk" min="0" max="100" value="5" class="weight-slider slider-risk">
+                <small class="control-desc">Future obsolescence & repair protection</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Ranked Podium / Scoreboard Cards View -->
+          <div class="ranked-options-feed" id="ranked-options-feed">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Alternative Detailed Comparison Matrix Table (toggleable) -->
+          <div class="comparison-matrix-wrap" id="comparison-matrix-wrap" hidden style="display: none;">
+            <table class="comparison-table" id="comparison-table">
+              <!-- Rendered by JS -->
+            </table>
+          </div>
+
+          <!-- Round Navigation Footer -->
+          <div class="round-nav-footer">
+            <button class="btn-step-prev" type="button" data-goto="2">⬅️ Back to Debates</button>
+            <div class="step-guide-text">Next: Review the Grand Arbiter's final verdict & persona recommendations.</div>
+            <button class="btn-step-next winner-glow" type="button" data-goto="4">
+              Reveal Round 4: Grand Arbiter Verdict 🏆
+            </button>
+          </div>
+        </div>
+
+        <!-- Round 4: Grand Arbiter Verdict & Strategic Advice -->
+        <div class="round-view" id="view-round-4" role="tabpanel" hidden style="display: none;">
+          <div class="round-header">
+            <div>
+              <h3>Round 4: Grand Arbiter Consensus & Verdict</h3>
+              <p>Impartial meta-synthesis integrating all agent arguments, multi-criteria scores, and trade-offs.</p>
+            </div>
+            <div class="round-badge gold">Final Decision</div>
+          </div>
+          <div class="verdict-container" id="verdict-container">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Round Navigation Footer -->
+          <div class="round-nav-footer">
+            <button class="btn-step-prev" type="button" data-goto="3">⬅️ Back to Scoreboard</button>
+            <div class="step-guide-text">Ready to share or archive this decision? Export the full brief.</div>
+            <button class="btn-step-next export-action" type="button" id="btn-export-from-verdict">
+              📥 Export Executive Decision Brief
+            </button>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <!-- Custom Battle Creator Modal -->
+    <div class="modal-backdrop" id="modal-custom-battle" hidden style="display: none !important;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h3>✨ Launch New Decision Battle</h3>
+            <p>Define your dilemma or let AI automatically discover candidate options and criteria.</p>
+          </div>
+          <button class="modal-close" id="btn-close-modal" type="button" aria-label="Close modal">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="custom-prompt">What decision are you trying to make?</label>
+            <textarea id="custom-prompt" rows="2" placeholder="e.g. Best laptop under ₹55,000 for coding, battery life and entertainment, OR Electric vs Hybrid car for 50km daily commute..."></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="custom-budget">Budget or Primary Constraint</label>
+              <input type="text" id="custom-budget" placeholder="e.g. ₹55,000 or $500/month or 2-year horizon">
+            </div>
+            <div class="form-group">
+              <label>&nbsp;</label>
+              <button class="btn-ai-magic" id="btn-ai-generate" type="button">
+                <span>🪄</span> Auto-Generate Contenders
+              </button>
+            </div>
+          </div>
+
+          <div class="options-builder-box">
+            <div class="builder-header">
+              <strong>Contenders to Compare (Minimum 2)</strong>
+              <button class="btn-add-option" id="btn-add-option" type="button">+ Add Contender</button>
+            </div>
+            <div class="contender-cards-list" id="contender-cards-list">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn-secondary" id="btn-cancel-custom" type="button">Cancel</button>
+          <button class="btn-launch-battle" id="btn-launch-battle" type="button">
+            <span>🥊</span> Enter Battle Arena
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export Report Modal -->
+    <div class="modal-backdrop" id="modal-export" hidden style="display: none !important;">
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <div>
+            <h3>📥 AI Decision Battle Brief</h3>
+            <p>Executive report summarizing the multi-agent findings, trade-offs, and final verdict.</p>
+          </div>
+          <button class="modal-close" id="btn-close-export" type="button" aria-label="Close modal">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="markdown-preview" id="export-markdown-preview">
+            <!-- Rendered preview -->
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn-secondary" id="btn-copy-markdown" type="button">📋 Copy to Clipboard</button>
+          <button class="btn-secondary" id="btn-download-md" type="button">💾 Download .md File</button>
+          <button class="btn-primary" id="btn-print-report" type="button">🖨️ Print / Save PDF</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- "How It Works" Guide Modal -->
+    <div class="modal-backdrop" id="modal-guide" hidden style="display: none !important;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h3>💡 How AI Decision Battle Works</h3>
+            <p>Multi-Agent Decision Support & Analytical Hierarchy Synthesis</p>
+          </div>
+          <button class="modal-close" id="btn-close-guide" type="button" aria-label="Close modal">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="guide-grid">
+            <div class="guide-card">
+              <span class="guide-icon">1️⃣</span>
+              <strong>Agent Stand & Pitches</strong>
+              <p>5 distinct AI personas evaluate each option through a unique lens: PennyWise (Cost), TurboMax (Power), Aegis (Reliability), Harmony (Ergonomics), and OmniJudge (Balanced).</p>
+            </div>
+            <div class="guide-card">
+              <span class="guide-icon">2️⃣</span>
+              <strong>Cross-Fire Debate</strong>
+              <p>Agents challenge rivals, stressing edge cases, thermal limitations, long-term battery degradation, and hidden trade-offs.</p>
+            </div>
+            <div class="guide-card">
+              <span class="guide-icon">3️⃣</span>
+              <strong>Multi-Criteria Scoreboard</strong>
+              <p>Combines weighted criteria analysis (MCDA). As you adjust priority sliders or select quick profiles, scores and podium ranks update in real time.</p>
+            </div>
+            <div class="guide-card">
+              <span class="guide-icon">4️⃣</span>
+              <strong>Grand Arbiter Verdict</strong>
+              <p>OmniJudge synthesizes arguments to deliver a conclusive recommendation, runner-up contingency, trade-off ledger, and persona fit.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn-primary" id="btn-dismiss-guide" type="button">Got it! Return to Arena</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Document Analyser Modal -->
+    <div class="modal-backdrop" id="modal-doc-analyser" hidden style="display: none !important;">
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <div>
+            <h3>🔍 Multi-Modal Document & Invoice Analyser</h3>
+            <p>Analyse screenshots, invoices, PDFs & product images with OCR, entity extraction, and customer claim cross-verification.</p>
+          </div>
+          <button class="modal-close" id="btn-close-doc-analyser" type="button" aria-label="Close modal">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="doc-upload-container">
+            <div class="doc-dropzone" id="doc-dropzone">
+              <input type="file" id="doc-file-input" accept=".png,.jpg,.jpeg,.webp,.pdf,.txt" style="display: none;">
+              <div class="dropzone-inner" id="dropzone-inner">
+                <span class="dropzone-icon">📄</span>
+                <strong id="dropzone-title">Click to upload or drag & drop document / image</strong>
+                <p id="dropzone-sub">Supports PDFs, screenshots, invoices, receipts, product images (.png, .jpg, .webp, .pdf, .txt)</p>
+              </div>
+              <div class="file-preview-card" id="file-preview-card" style="display: none;">
+                <div class="file-preview-info">
+                  <span class="file-icon" id="file-preview-icon">📎</span>
+                  <div>
+                    <strong id="file-preview-name">invoice.pdf</strong>
+                    <span id="file-preview-size">120 KB</span>
+                  </div>
+                </div>
+                <button type="button" class="btn-remove-file" id="btn-remove-file" title="Remove file">&times;</button>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 16px;">
+              <label for="doc-customer-message">Customer Message / Claim</label>
+              <textarea id="doc-customer-message" rows="2" placeholder="e.g. Please verify my payment of ₹55,000 for order ORD-2024-5544, or Check why I got error ERR-404..."></textarea>
+            </div>
+
+            <div class="doc-actions-row">
+              <button class="btn-primary" id="btn-run-analysis" type="button">
+                <span>⚡</span> Analyse & Verify Document
+              </button>
+              <div class="privacy-badge" title="Guaranteed PII & Payment Information Masking in logs">
+                <span>🛡️</span> Sensitive data masked in logs
+              </div>
+            </div>
+          </div>
+
+          <!-- Analysis Loading / Polling Indicator -->
+          <div class="doc-analysis-loading" id="doc-analysis-loading" style="display: none;">
+            <div class="spinner"></div>
+            <p id="doc-loading-text">Extracting OCR text and cross-referencing claims...</p>
+            <span id="doc-loading-sub" style="font-size: 12px; color: var(--text-muted, #94a3b8);"></span>
+          </div>
+
+          <!-- Analysis Results Panel -->
+          <div class="doc-results-panel" id="doc-results-panel" style="display: none;">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn-secondary" id="btn-close-doc-modal" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Support Ticket Hub Modal -->
+    <div class="modal-backdrop" id="modal-ticket-hub" hidden style="display: none !important;">
+      <div class="modal-card modal-xl">
+        <div class="modal-header">
+          <div>
+            <h3>🎫 Unresolved Conversation to Support Ticket Workflow</h3>
+            <p>Converts transcripts into structured tickets, calculates 5D priority, validates mandatory info, routes by skills & workload, and enforces business-calendar SLAs with masked handoffs.</p>
+          </div>
+          <button class="modal-close" id="btn-close-ticket-hub" type="button" aria-label="Close modal">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Quick Preset Scenarios -->
+          <div class="ticket-presets-section">
+            <span class="preset-label">Test Scenarios:</span>
+            <div class="ticket-preset-buttons">
+              <button type="button" class="btn-preset-scenario" data-preset="billing_critical">
+                💥 P1 Critical: Billing Dispute
+              </button>
+              <button type="button" class="btn-preset-scenario" data-preset="hardware_failure">
+                💻 P2 High: Hardware Breakdown
+              </button>
+              <button type="button" class="btn-preset-scenario" data-preset="missing_info">
+                ❓ Missing Mandatory Info
+              </button>
+              <button type="button" class="btn-preset-scenario" data-preset="multi_issue">
+                🔀 Multi-Issue Conversation (Split)
+              </button>
+              <button type="button" class="btn-preset-scenario" data-preset="after_hours">
+                🌙 After-Hours / SLA Escalation
+              </button>
+            </div>
+          </div>
+
+          <div class="ticket-composer-layout">
+            <!-- Left Side: Conversation Input & Parameters -->
+            <div class="ticket-input-col">
+              <div class="form-group">
+                <label for="ticket-transcript-input">
+                  <span>Customer Conversation Transcript</span>
+                  <span class="label-hint">Include customer statements, order IDs, contact info, error codes</span>
+                </label>
+                <textarea id="ticket-transcript-input" rows="8" placeholder="Paste conversation transcript here, e.g.:
+Customer (Alice Smith, alice@example.com, +1-555-0199): Hi, my order ORD-2024-8899 for Dell XPS 15 laptop arrived with a shattered display! This is unacceptable, I need an immediate replacement..."></textarea>
+              </div>
+
+              <div class="ticket-params-grid">
+                <div class="form-group">
+                  <label for="ticket-waiting-time">Waiting Time (Hours)</label>
+                  <input type="number" id="ticket-waiting-time" min="0" max="168" value="1.5" step="0.5">
+                </div>
+                <div class="form-group">
+                  <label for="ticket-customer-tier">Customer Tier</label>
+                  <select id="ticket-customer-tier">
+                    <option value="standard">Standard Customer</option>
+                    <option value="vip">⭐ VIP / Enterprise Tier</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="ticket-channel">Intake Channel</label>
+                  <select id="ticket-channel">
+                    <option value="live_chat">Live Web Chat</option>
+                    <option value="email">Support Email</option>
+                    <option value="phone">Phone / Voice Note</option>
+                    <option value="mobile_app">Mobile In-App</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Evidence files simulator -->
+              <div class="form-group">
+                <label for="ticket-evidence-files">Attached Evidence File Names (optional, comma-separated)</label>
+                <input type="text" id="ticket-evidence-files" placeholder="e.g. invoice_ORD-8899.pdf, broken_screen.png">
+              </div>
+
+              <div class="ticket-action-bar">
+                <button class="btn-primary" id="btn-convert-ticket" type="button">
+                  <span>⚡</span> Convert Conversation to Ticket
+                </button>
+                <button class="btn-secondary" id="btn-reset-ticket" type="button">
+                  <span>🔄</span> Reset Form
+                </button>
+                <button class="btn-ghost-sm" id="btn-toggle-sla-controls" type="button">
+                  <span>⚙️</span> SLA & Roster Settings
+                </button>
+              </div>
+
+              <!-- Collapsible SLA / Agent Management Panel -->
+              <div class="sla-management-drawer" id="sla-management-drawer" style="display: none;">
+                <div class="drawer-header">
+                  <strong>⚙️ Runtime SLA Policy & Business Calendar Settings</strong>
+                  <span class="drawer-note">Test runtime SLA modifications & evaluate roster capacity</span>
+                </div>
+                <div class="sla-config-row">
+                  <div class="sla-target-input">
+                    <label>P1 (h):</label>
+                    <input type="number" id="sla-p1-target" value="2" min="1" max="72">
+                  </div>
+                  <div class="sla-target-input">
+                    <label>P2 (h):</label>
+                    <input type="number" id="sla-p2-target" value="4" min="1" max="72">
+                  </div>
+                  <div class="sla-target-input">
+                    <label>P3 (h):</label>
+                    <input type="number" id="sla-p3-target" value="8" min="1" max="72">
+                  </div>
+                  <div class="sla-target-input">
+                    <label>P4 (h):</label>
+                    <input type="number" id="sla-p4-target" value="24" min="1" max="168">
+                  </div>
+                  <button class="btn-secondary-sm" id="btn-apply-sla-runtime" type="button">Apply Runtime SLA</button>
+                </div>
+                <div class="roster-view-container" id="roster-view-container">
+                  <!-- Live agents list loaded via /api/ticket/agents -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Side: Structured Ticket Result Panel -->
+            <div class="ticket-output-col">
+              <div class="ticket-results-empty" id="ticket-results-empty">
+                <span class="empty-icon">🎫</span>
+                <h4>No Ticket Generated Yet</h4>
+                <p>Select a preset scenario above or enter customer conversation text, then click "Convert Conversation to Ticket".</p>
+                <div class="features-pill-row">
+                  <span class="badge-mini">5D Priority Score</span>
+                  <span class="badge-mini">Agent Skill Routing</span>
+                  <span class="badge-mini">Business Calendar SLA</span>
+                  <span class="badge-mini">Multi-Issue Separation</span>
+                  <span class="badge-mini">Masked Handoff Brief</span>
+                </div>
+              </div>
+
+              <!-- Loading State -->
+              <div class="ticket-loading" id="ticket-loading" style="display: none;">
+                <div class="spinner"></div>
+                <strong>Converting Unresolved Conversation...</strong>
+                <p>Extracting entities, checking mandatory fields, evaluating 5-dimensional priority, routing agent & calculating business hours SLA.</p>
+              </div>
+
+              <!-- Results Container -->
+              <div class="ticket-results-display" id="ticket-results-display" style="display: none;">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="footer-status-info">
+            <span class="status-indicator-green"></span>
+            <span>Workflow Engine Active · Business Hours: Mon-Fri 09:00-18:00 (Weekends & Holidays Excluded)</span>
+          </div>
+          <button class="btn-secondary" id="btn-close-ticket-modal-bottom" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multilingual Support Chat & Sentiment/Session Lab Modal -->
+    <div class="modal-backdrop" id="modal-multilingual-chat" hidden style="display: none !important;">
+      <div class="modal-card modal-xl">
+        <div class="modal-header">
+          <div>
+            <h3>💬 Multilingual Customer Support Chat</h3>
+            <p>Choose an output language from India’s 22 scheduled languages or let the chat detect it. Replies use local intent-based templates, preserve order details, and never claim an order action was completed.</p>
+          </div>
+          <button class="modal-close" id="btn-close-chat-modal" type="button" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="chat-lab-toolbar">
+            <div class="chat-lab-group language-picker">
+              <label for="chat-response-language">Reply language:</label>
+              <select id="chat-response-language">
+                <option value="auto">Auto-detect</option>
+                <option value="as">অসমীয়া (Assamese)</option>
+                <option value="bn">বাংলা (Bengali)</option>
+                <option value="bo">बड़ो (Bodo)</option>
+                <option value="doi">डोगरी (Dogri)</option>
+                <option value="gu">ગુજરાતી (Gujarati)</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                <option value="ks">کٲشُر (Kashmiri)</option>
+                <option value="kok">कोंकणी (Konkani)</option>
+                <option value="mai">मैथिली (Maithili)</option>
+                <option value="ml">മലയാളം (Malayalam)</option>
+                <option value="mni">মৈতৈলোন্ (Manipuri)</option>
+                <option value="mr">मराठी (Marathi)</option>
+                <option value="ne">नेपाली (Nepali)</option>
+                <option value="or">ଓଡ଼ିଆ (Odia)</option>
+                <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+                <option value="sa">संस्कृतम् (Sanskrit)</option>
+                <option value="sat">ᱥᱟᱱᱛᱟᱲᱤ (Santali)</option>
+                <option value="sd">سنڌي (Sindhi)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="te">తెలుగు (Telugu)</option>
+                <option value="ur">اردو (Urdu)</option>
+              </select>
+              <button class="btn-secondary-sm" id="btn-apply-chat-language" type="button">Change language</button>
+              <span class="chat-language-status" id="chat-language-status" role="status" aria-live="polite">Auto-detect is on</span>
+            </div>
+            <div class="chat-lab-group">
+              <label for="chat-customer-select">Customer Session:</label>
+              <select id="chat-customer-select">
+                <option value="customer_alice">Customer A (Alice)</option>
+                <option value="customer_bob">Customer B (Bob)</option>
+                <option value="customer_carlos">Customer C (Carlos)</option>
+              </select>
+              <button class="btn-secondary-sm" id="btn-reset-chat-session" type="button">Reset Session</button>
+            </div>
+            <div class="chat-lab-group">
+              <label>Simulated Clock:</label>
+              <span class="sim-clock-badge" id="sim-clock-display">Live (+0m)</span>
+              <button class="btn-secondary-sm btn-sim-jump" data-minutes="16" type="button">+16m (SLA/Neg Escalate)</button>
+              <button class="btn-secondary-sm btn-sim-jump" data-minutes="35" type="button">+35m (End Session)</button>
+              <button class="btn-secondary-sm btn-sim-jump" data-minutes="240" type="button">+4h (Restore Summary)</button>
+              <button class="btn-secondary-sm btn-sim-jump" data-minutes="1500" type="button">+25h (Fresh Session)</button>
+              <button class="btn-secondary-sm" id="btn-sim-reset" type="button">Reset Clock</button>
+            </div>
+          </div>
+
+          <div class="chat-lab-presets">
+            <button type="button" class="btn-chat-sample" data-msg="Hello, my name is Alice Green. Check order ORD-101 for SKU-40X on 2026-12-20.">EN Entities</button>
+            <button type="button" class="btn-chat-sample" data-msg="Hola, quiero cambiar la fecha de entrega al 2026-12-28.">ES Switch</button>
+            <button type="button" class="btn-chat-sample" data-msg="Bonjour, quel est le statut de ma commande ?">FR Switch</button>
+            <button type="button" class="btn-chat-sample" data-msg="Mera order ORD-101 kab aayega? Paise wapas chahiye.">HI/Hinglish</button>
+            <button type="button" class="btn-chat-sample" data-msg="Hola, where is mi pedido ORD-101? Necesito help.">Mixed EN+ES</button>
+            <button type="button" class="btn-chat-sample" data-msg="Wher is my orderr ORD-101 and cancl ORD-202">Typos + Multi</button>
+            <button type="button" class="btn-chat-sample" data-msg="Sorry, I meant ORD-222 instead of ORD-101, actually change date to 2026-12-30.">Correction</button>
+            <button type="button" class="btn-chat-sample" data-msg="Thanks for charging me twice, you guys are geniuses!">Sarcasm + HighRisk</button>
+            <button type="button" class="btn-chat-sample" data-msg="Good morning, I noticed unauthorized login activity on my account.">Calm High-Risk</button>
+            <button type="button" class="btn-chat-sample" data-msg="xzqv blorp qwerty">Low Confidence</button>
+          </div>
+
+          <div class="chat-lab-grid">
+            <div class="chat-feed-col">
+              <div class="chat-messages-box" id="chat-messages-box">
+                <div class="chat-empty-hint">Send a message below or click a quick scenario above to test multilingual NLP, entity preservation, sentiment & session lifecycle.</div>
+              </div>
+              <form class="chat-compose-form" id="chat-compose-form">
+                <input type="text" id="chat-message-input" placeholder="Ask about an order, refund, delivery, product, or technical issue..." autocomplete="off">
+                <button type="submit" class="btn-primary">Send</button>
+              </form>
+            </div>
+            <div class="chat-inspector-col" id="chat-inspector-panel">
+              <div class="inspector-card">
+                <h4>Session & Language State</h4>
+                <div id="insp-session-meta" class="inspector-kv">No messages sent yet.</div>
+              </div>
+              <div class="inspector-card">
+                <h4>Preserved Entities</h4>
+                <div id="insp-entities" class="inspector-kv">None yet.</div>
+              </div>
+              <div class="inspector-card">
+                <h4>Sentiment & Escalation</h4>
+                <div id="insp-sentiment" class="inspector-kv">Waiting for analysis...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <span class="footer-status-info" style="font-size: 12px; color: #94a3b8;">Isolated Sessions · Context Window: 15 Turns · Timeout: 30m · Summary Restore: 24h</span>
+          <button class="btn-secondary" id="btn-close-chat-modal-bottom" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="battle-loader" id="battle-loader" hidden style="display: none !important;">
+      <div class="loader-content">
+        <div class="clashing-swords">⚔️</div>
+        <h3>Simulating AI Decision Battle...</h3>
+        <p id="loader-status">PennyWise, TurboMax, Aegis, Harmony & OmniJudge are analyzing options...</p>
+        <button class="btn-skip-loader" id="btn-skip-loader" type="button">Dismiss Overlay / View Arena</button>
+      </div>
+    </div>
+
+    <!-- Floating Toast Feedback -->
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
   </div>
 </body>
 </html>

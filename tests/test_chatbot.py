@@ -55,9 +55,13 @@ class KnowledgeRetrievalTests(unittest.TestCase):
         self.assertIn("authentication", chunks[0]["text"])
         answer = main.local_knowledge_reply("How do I protect my online accounts?", chunks)
         self.assertIn("password", answer.lower())
+        references = main.knowledge_references(chunks)
+        self.assertEqual(references[0]["name"], "computing.txt")
+        self.assertEqual(references[0]["section"], "Overview")
         self.assertEqual(
-            main.knowledge_references(chunks),
-            [{"name": "computing.txt", "section": "Overview"}],
+            references[0]["excerpt"],
+            "Unique passwords and multi-factor authentication help protect "
+            "online accounts from unauthorized access.",
         )
 
     def test_unrelated_question_has_no_retrieval(self):
@@ -68,7 +72,9 @@ class KnowledgeRetrievalTests(unittest.TestCase):
         answer = main.local_knowledge_reply("What is photosynthesis?", chunks)
         self.assertIn("chlorophyll", answer)
         self.assertLessEqual(len(answer.split()), 50)
-        self.assertEqual(main.knowledge_references(chunks)[0]["name"], "science.md")
+        reference = main.knowledge_references(chunks)[0]
+        self.assertEqual(reference["name"], "science.md")
+        self.assertIn("Plants use chlorophyll", reference["excerpt"])
 
     def test_different_questions_get_different_short_answers(self):
         science_chunks = main.retrieve_knowledge("What is photosynthesis?")

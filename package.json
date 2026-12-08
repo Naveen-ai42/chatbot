@@ -1,0 +1,19 @@
+{
+  "name": "ai-decision-battle",
+  "version": "1.0.0",
+  "description": "AI Decision Battle - Multi-Agent Decision Support Platform",
+  "main": "main.py",
+  "scripts": {
+    "start": "cmd /c \"if exist .venv\\Scripts\\python.exe (.venv\\Scripts\\python.exe main.py) else (python main.py)\"",
+    "dev": "cmd /c \"if exist .venv\\Scripts\\python.exe (.venv\\Scripts\\python.exe main.py) else (python main.py)\"",
+    "test": "cmd /c \"if exist .venv\\Scripts\\python.exe (.venv\\Scripts\\python.exe -m unittest discover -s tests -v) else (python -m unittest discover -s tests -v)\""
+  },
+  "keywords": [
+    "ai",
+    "decision-support",
+    "multi-agent",
+    "mcda"
+  ],
+  "author": "",
+  "license": "MIT"
+}

@@ -13,12 +13,50 @@ import secrets
 import threading
 import time
 from collections import Counter
+from dataclasses import asdict
 from http.cookies import SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+from battle_engine import (
+	AGENTS,
+	PRESETS,
+	run_battle,
+	generate_custom_battle_options,
+	export_battle_markdown,
+	BattleResult,
+)
+from document_analyser import (
+	analyse_request,
+	cleanup_expired_files,
+	start_retention_worker,
+	QUEUE,
+	DOCUMENT_RETENTION_SECONDS,
+	BLUR_THRESHOLD,
+	ASYNC_TIMEOUT_SECONDS,
+)
+from ticket_workflow import (
+	WORKFLOW,
+	BusinessCalendar,
+	SLAPolicy,
+	SupportAgent,
+	SupportTicket,
+)
+from sentiment_analyser import (
+	analyze_conversation_sentiment,
+	analyze_single_message_sentiment,
+	generate_tone_adjusted_response,
+)
+from multilingual_session import (
+	CHAT_CONFIG,
+	CONVERSATION_MANAGER,
+	ChatbotConfig,
+	MultilingualConversationManager,
+)
 
 
 ROOT = Path(__file__).resolve().parent
@@ -106,6 +144,34 @@ def create_account(username: str, password: str) -> tuple[bool, str]:
 	return True, "Account created"
 
 
+def reset_password(username: str, new_password: str) -> tuple[bool, str]:
+	"""Update password for an existing account, or create it if not registered."""
+	username = username.strip()
+	if len(username) < 3 or len(username) > 40:
+		return False, "Username must be between 3 and 40 characters"
+	if len(new_password) < 5 or len(new_password) > 256:
+		return False, "Password must be at least 5 characters"
+	with AUTH_LOCK:
+		accounts = load_accounts()
+		found = False
+		for account in accounts:
+			if str(account.get("username", "")).casefold() == username.casefold():
+				salt = secrets.token_bytes(16)
+				account["salt"] = salt.hex()
+				account["password_hash"] = password_digest(new_password, salt).hex()
+				found = True
+				break
+		if not found:
+			salt = secrets.token_bytes(16)
+			accounts.append({
+				"username": username,
+				"salt": salt.hex(),
+				"password_hash": password_digest(new_password, salt).hex(),
+			})
+		save_accounts(accounts)
+	return True, "Password updated successfully"
+
+
 def verify_account(username: str, password: str) -> bool:
 	"""Check credentials against the matching local scrypt hash."""
 	for account in load_accounts():
@@ -152,6 +218,7 @@ def load_knowledge_chunks() -> list[dict[str, str]]:
 						"name": path.name,
 						"path": path.relative_to(KNOWLEDGE_DIR).as_posix(),
 						"section": section,
+						"excerpt": text,
 						"text": f"{title} {section}: {text}",
 					}
 				)
@@ -227,7 +294,13 @@ def knowledge_references(chunks: list[dict[str, str]]) -> list[dict[str, str]]:
 		key = (chunk["path"], chunk["section"])
 		if key not in seen:
 			seen.add(key)
-			references.append({"name": chunk["name"], "section": chunk["section"]})
+			references.append(
+				{
+					"name": chunk["name"],
+					"section": chunk["section"],
+					"excerpt": chunk["excerpt"],
+				}
+			)
 	return references[:1]
 
 
@@ -325,7 +398,7 @@ def generated_reply(
 			),
 		}
 	]
-	messages.extend(history[-8:])
+	messages.extend(history[-max(10, CHAT_CONFIG.max_context_messages):])
 	messages.append({"role": "user", "content": message[:2000]})
 	payload = json.dumps({"model": MODEL, "messages": messages, "temperature": 0.4})
 	request = Request(
@@ -350,7 +423,7 @@ def clean_history(value: object) -> list[dict[str, str]]:
 	if not isinstance(value, list):
 		return []
 	messages = []
-	for item in value[-8:]:
+	for item in value[-max(10, CHAT_CONFIG.max_context_messages):]:
 		if not isinstance(item, dict):
 			continue
 		role = item.get("role")
@@ -380,25 +453,46 @@ class ChatHandler(SimpleHTTPRequestHandler):
 			return None
 		token = morsel.value
 		with AUTH_LOCK:
-			expires_at = SESSIONS.get(token)
-			if expires_at is None:
+			data = SESSIONS.get(token)
+			if data is None:
 				return None
+			expires_at = data if isinstance(data, (int, float)) else data.get("expires_at", 0)
 			if expires_at <= time.time():
 				SESSIONS.pop(token, None)
 				return None
 		return token
 
-	def start_session(self) -> None:
+	def current_username(self) -> str:
+		token = self.session_token()
+		if not token:
+			return ""
+		with AUTH_LOCK:
+			data = SESSIONS.get(token)
+			if isinstance(data, dict):
+				return str(data.get("username", "Guest Explorer"))
+			return "Guest Explorer"
+
+	def start_session(self, username: str = "Guest Explorer") -> None:
 		token = secrets.token_urlsafe(32)
 		with AUTH_LOCK:
-			SESSIONS[token] = time.time() + SESSION_LIFETIME
+			SESSIONS[token] = {
+				"expires_at": time.time() + SESSION_LIFETIME,
+				"username": username,
+			}
 		self._set_session_cookie(token, SESSION_LIFETIME)
 
 	def _set_session_cookie(self, token: str, max_age: int) -> None:
 		self.send_header(
 			"Set-Cookie",
-			f"{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age}",
+			f"{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age}",
 		)
+
+	def end_headers(self) -> None:
+		if not any(header.lower().startswith(b"cache-control:") for header in getattr(self, "_headers_buffer", [])):
+			self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+			self.send_header("Pragma", "no-cache")
+			self.send_header("Expires", "0")
+		super().end_headers()
 
 	def redirect(self, location: str) -> None:
 		self.send_response(302)
@@ -406,7 +500,7 @@ class ChatHandler(SimpleHTTPRequestHandler):
 		self.send_header("Cache-Control", "no-store")
 		self.end_headers()
 
-	def read_json_body(self, max_bytes: int = MAX_AUTH_BODY_BYTES) -> dict[str, object]:
+	def read_json_body(self, max_bytes: int = 250_000) -> dict[str, object]:
 		content_length = int(self.headers.get("Content-Length", "0"))
 		if content_length < 1 or content_length > max_bytes:
 			raise ValueError("Request must contain valid JSON")
@@ -415,8 +509,25 @@ class ChatHandler(SimpleHTTPRequestHandler):
 			raise ValueError("Request must contain a JSON object")
 		return body
 
+	def create_guest_session(self) -> None:
+		try:
+			content_length = int(self.headers.get("Content-Length", "0"))
+			if content_length > 0:
+				self.rfile.read(min(content_length, 4096))
+		except Exception:
+			pass
+		self.send_response(200)
+		self.start_session(username="Guest Explorer")
+		payload = json.dumps({"ok": True, "guest": True, "username": "Guest Explorer"}).encode("utf-8")
+		self.send_header("Content-Type", "application/json; charset=utf-8")
+		self.send_header("Content-Length", str(len(payload)))
+		self.end_headers()
+		self.wfile.write(payload)
+
 	def do_GET(self) -> None:
-		path = urlsplit(self.path).path
+		parsed = urlsplit(self.path)
+		path = parsed.path
+		query = parsed.query
 		if path in {"/", "/static/index.html"}:
 			if not self.session_token():
 				self.redirect("/login")
@@ -424,14 +535,89 @@ class ChatHandler(SimpleHTTPRequestHandler):
 			if path == "/":
 				self.path = "/static/index.html"
 		if path == "/login":
-			if self.session_token():
-				self.redirect("/")
-				return
+			if "logout=1" in query or "switch=1" in query:
+				token = self.session_token()
+				if token:
+					with AUTH_LOCK:
+						SESSIONS.pop(token, None)
 			self.path = "/static/login.html"
-		if path == "/api/auth/status":
+		if path == "/api/battle/presets":
 			self.send_json(
 				{
-					"authenticated": bool(self.session_token()),
+					"presets": PRESETS,
+					"agents": [asdict(a) for a in AGENTS],
+				}
+			)
+			return
+		if path == "/api/document/status":
+			from urllib.parse import parse_qs
+			params = parse_qs(query)
+			task_id = params.get("task_id", [""])[0]
+			task = QUEUE.get_task(task_id)
+			if not task:
+				self.send_json({"error": "Task not found"}, status=404)
+				return
+			self.send_json({
+				"task_id": task.task_id,
+				"status": task.status,
+				"message": task.message,
+				"result": task.result,
+				"error": task.error,
+				"created_at": task.created_at,
+			})
+			return
+		if path == "/api/document/config":
+			self.send_json({
+				"retention_seconds": DOCUMENT_RETENTION_SECONDS,
+				"blur_threshold": BLUR_THRESHOLD,
+				"async_timeout_seconds": ASYNC_TIMEOUT_SECONDS,
+			})
+			return
+		if path == "/api/ticket/get":
+			from urllib.parse import parse_qs
+			params = parse_qs(query)
+			ticket_id = params.get("ticket_id", [""])[0]
+			ticket = WORKFLOW.tickets.get(ticket_id)
+			if not ticket:
+				self.send_json({"error": "Ticket not found"}, status=404)
+				return
+			self.send_json(asdict(ticket))
+			return
+		if path == "/api/ticket/list":
+			from urllib.parse import parse_qs
+			params = parse_qs(query)
+			status_filter = params.get("status", [""])[0]
+			priority_filter = params.get("priority", [""])[0]
+			t_list = list(WORKFLOW.tickets.values())
+			if status_filter:
+				t_list = [t for t in t_list if t.status == status_filter]
+			if priority_filter:
+				t_list = [t for t in t_list if t.priority == priority_filter]
+			self.send_json({"tickets": [asdict(t) for t in t_list], "count": len(t_list)})
+			return
+		if path == "/api/ticket/agents":
+			self.send_json({"agents": [asdict(a) for a in WORKFLOW.agents]})
+			return
+		if path == "/api/chat/config":
+			self.send_json({"ok": True, "config": CHAT_CONFIG.to_dict()})
+			return
+		if path == "/api/chat/session":
+			from urllib.parse import parse_qs
+			params = parse_qs(query)
+			cust_id = params.get("customer_id", ["default_customer"])[0]
+			sim_time = params.get("simulated_time", [None])[0]
+			try:
+				status_data = CONVERSATION_MANAGER.get_session_status(cust_id, current_time=sim_time)
+				self.send_json(status_data)
+			except Exception as exc:
+				self.send_json({"error": str(exc)}, status=400)
+			return
+		if path == "/api/auth/status":
+			token = self.session_token()
+			self.send_json(
+				{
+					"authenticated": bool(token),
+					"username": self.current_username() if token else "",
 					"setupRequired": not account_exists(),
 				}
 			)
@@ -466,8 +652,14 @@ class ChatHandler(SimpleHTTPRequestHandler):
 
 	def do_POST(self) -> None:
 		path = urlsplit(self.path).path
+		if path == "/api/auth/guest":
+			self.create_guest_session()
+			return
 		if path == "/api/auth/setup":
 			self.setup_account()
+			return
+		if path == "/api/auth/reset":
+			self.reset_password_account()
 			return
 		if path == "/api/auth/login":
 			self.login()
@@ -480,9 +672,261 @@ class ChatHandler(SimpleHTTPRequestHandler):
 			self.send_json(
 				{"ok": True},
 				extra_headers={
-					"Set-Cookie": f"{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
+					"Set-Cookie": f"{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
 				},
 			)
+			return
+		if path == "/api/battle/presets":
+			self.send_json(
+				{
+					"presets": PRESETS,
+					"agents": [asdict(a) for a in AGENTS],
+				}
+			)
+			return
+		if path == "/api/battle/run":
+			try:
+				body = self.read_json_body(max_bytes=250_000)
+				scenario_title = str(body.get("scenario_title", "Custom Decision Battle"))
+				scenario_description = str(body.get("scenario_description", ""))
+				budget = str(body.get("budget", "N/A"))
+				options = body.get("options", [])
+				weights = body.get("weights", {})
+				result = run_battle(scenario_title, scenario_description, budget, options, weights)
+				self.send_json(asdict(result))
+			except Exception as exc:
+				self.send_json({"error": str(exc)}, status=400)
+			return
+		if path == "/api/battle/generate-options":
+			try:
+				body = self.read_json_body(max_bytes=100_000)
+				prompt = str(body.get("prompt", ""))
+				budget = str(body.get("budget", ""))
+				data = generate_custom_battle_options(
+					prompt, budget, api_key=API_KEY, api_base=API_BASE, model=MODEL
+				)
+				self.send_json(data)
+			except Exception as exc:
+				self.send_json({"error": str(exc)}, status=400)
+			return
+		if path == "/api/battle/export":
+			try:
+				body = self.read_json_body(max_bytes=250_000)
+				b_data = body.get("battle", body) if isinstance(body, dict) else {}
+				res = BattleResult(
+					scenario_title=str(b_data.get("scenario_title", "Decision Battle")),
+					scenario_description=str(b_data.get("scenario_description", "")),
+					budget=str(b_data.get("budget", "N/A")),
+					options=list(b_data.get("options", [])),
+					criteria=list(b_data.get("criteria", [])),
+					agent_pitches=list(b_data.get("agent_pitches", [])),
+					clash_rebuttals=list(b_data.get("clash_rebuttals", [])),
+					composite_scores=list(b_data.get("composite_scores", [])),
+					arbiter_verdict=dict(b_data.get("arbiter_verdict", {})),
+				)
+				md = export_battle_markdown(res)
+				self.send_json({"markdown": md})
+			except Exception as exc:
+				self.send_json({"error": str(exc)}, status=400)
+			return
+		if path == "/api/document/analyse":
+			try:
+				import base64
+				body = self.read_json_body(max_bytes=25_000_000)
+				message = str(body.get("message", ""))
+				filename = str(body.get("filename", "document.pdf"))
+				file_data_b64 = body.get("file_data", "")
+				if isinstance(file_data_b64, str) and file_data_b64:
+					try:
+						if "," in file_data_b64 and ";base64," in file_data_b64:
+							file_data_b64 = file_data_b64.split(";base64,", 1)[1]
+						file_bytes = base64.b64decode(file_data_b64)
+					except Exception:
+						file_bytes = file_data_b64.encode("utf-8")
+				else:
+					file_bytes = b""
+				simulate_delay = float(body.get("simulate_delay", 0.0))
+				timeout_seconds = float(body.get("timeout_seconds", ASYNC_TIMEOUT_SECONDS))
+				result = analyse_request(
+					file_bytes=file_bytes,
+					filename=filename,
+					customer_message=message,
+					simulate_delay_seconds=simulate_delay,
+					timeout_seconds=timeout_seconds,
+				)
+				status_code = 202 if result.get("status") == "queued" else 200
+				self.send_json(result, status=status_code)
+			except Exception as exc:
+				self.send_json({"error": str(exc)}, status=400)
+			return
+		if path == "/api/document/cleanup":
+			try:
+				body = self.read_json_body(max_bytes=10_000)
+				retention = body.get("retention_seconds")
+				if retention is not None:
+					retention = int(retention)
+				deleted = cleanup_expired_files(retention)
+				self.send_json({"ok": True, "deleted_count": len(deleted), "deleted_files": deleted})
+			except Exception as exc:
+				self.send_json({"error": str(exc)}, status=400)
+			return
+		if path == "/api/ticket/create":
+			try:
+				body = self.read_json_body(max_bytes=100_000)
+				conv_id = str(body.get("conversation_id", f"conv_{secrets.token_hex(4)}"))
+				raw_msgs = body.get("messages", body.get("transcript", []))
+				if isinstance(raw_msgs, str):
+					msgs = [raw_msgs]
+				elif isinstance(raw_msgs, list):
+					msgs = [str(m) for m in raw_msgs]
+				else:
+					msgs = []
+				evidence = body.get("evidence", [])
+				created_at_str = body.get("created_at")
+				created_at_dt = datetime.fromisoformat(created_at_str) if created_at_str else None
+				if "waiting_seconds" in body:
+					waiting_sec = float(body.get("waiting_seconds", 0.0))
+				else:
+					waiting_sec = float(body.get("waiting_time_hours", 0.0)) * 3600.0
+				is_vip = bool(body.get("is_vip", False))
+				order_amt = body.get("order_amount")
+				if order_amt is not None:
+					order_amt = float(order_amt)
+
+				tickets = WORKFLOW.create_tickets_from_conversation(
+					conversation_id=conv_id,
+					messages=msgs,
+					attached_evidence=evidence,
+					created_at=created_at_dt,
+					waiting_seconds=waiting_sec,
+					is_vip=is_vip,
+					order_amount=order_amt,
+				)
+				self.send_json({
+					"ok": True,
+					"tickets": [asdict(t) for t in tickets],
+					"ticket": asdict(tickets[0]) if tickets else None,
+					"split_count": len(tickets),
+					"count": len(tickets),
+				}, status=201)
+			except Exception as exc:
+				self.send_json({"error": str(exc)}, status=400)
+			return
+		if path == "/api/ticket/sla/update":
+			try:
+				body = self.read_json_body(max_bytes=20_000)
+				targets = body.get("targets")
+				if isinstance(targets, dict):
+					WORKFLOW.sla_policy.update_targets({k: float(v) for k, v in targets.items()})
+				holidays = body.get("holidays")
+				if isinstance(holidays, list):
+					WORKFLOW.calendar.holidays = set(holidays)
+				start_hour = body.get("start_hour")
+				if start_hour is not None:
+					WORKFLOW.calendar.start_hour = int(start_hour)
+				end_hour = body.get("end_hour")
+				if end_hour is not None:
+					WORKFLOW.calendar.end_hour = int(end_hour)
+				updated = WORKFLOW.recalculate_all_slas_runtime_change()
+				self.send_json({
+					"ok": True,
+					"updated_tickets_count": len(updated),
+					"tickets": [asdict(t) for t in updated],
+				})
+			except Exception as exc:
+				self.send_json({"error": str(exc)}, status=400)
+			return
+		if path == "/api/sentiment/analyse":
+			try:
+				body = self.read_json_body(max_bytes=100_000)
+				current_message = str(body.get("message", ""))
+				history = body.get("history", [])
+				waiting_seconds = float(body.get("waiting_seconds", 0.0))
+				created_at_str = body.get("created_at")
+				simulated_time_str = body.get("simulated_current_time")
+				from datetime import timezone as _tz
+				created_at_dt = None
+				if created_at_str:
+					from datetime import datetime as _dt
+					created_at_dt = _dt.fromisoformat(created_at_str)
+				simulated_time_dt = None
+				if simulated_time_str:
+					from datetime import datetime as _dt
+					simulated_time_dt = _dt.fromisoformat(simulated_time_str)
+				analysis = analyze_conversation_sentiment(
+					current_message=current_message,
+					history=history,
+					waiting_seconds=waiting_seconds,
+					created_at=created_at_dt,
+					simulated_current_time=simulated_time_dt,
+				)
+				from dataclasses import asdict as _asdict
+				self.send_json({
+					"sentiment": analysis.current_sentiment.primary_sentiment,
+					"confidence": analysis.current_sentiment.confidence,
+					"scores": analysis.current_sentiment.sentiment_scores,
+					"detected_language": analysis.current_sentiment.detected_language,
+					"is_sarcastic": analysis.current_sentiment.is_sarcastic,
+					"is_urgent": analysis.current_sentiment.is_urgent,
+					"is_high_risk": analysis.current_sentiment.is_high_risk,
+					"high_risk_type": analysis.current_sentiment.high_risk_type,
+					"sarcasm_indicators": analysis.current_sentiment.sarcasm_indicators,
+					"trend": analysis.sentiment_trend,
+					"escalation": {
+						"needed": analysis.escalation_needed,
+						"reason": analysis.escalation_reason,
+						"activated_condition": analysis.activated_condition,
+						"conversation_summary": analysis.conversation_summary,
+					},
+					"recommended_tone": analysis.recommended_tone,
+					"unresolved_minutes": analysis.unresolved_minutes,
+					"repeated_negative_count": analysis.repeated_negative_count,
+				})
+			except Exception as exc:
+				self.send_json({"error": str(exc)}, status=400)
+			return
+		if path == "/api/chat/config":
+			try:
+				body = self.read_json_body(max_bytes=50_000)
+				CHAT_CONFIG.update(**body)
+				self.send_json({"ok": True, "config": CHAT_CONFIG.to_dict()})
+			except Exception as exc:
+				self.send_json({"error": str(exc)}, status=400)
+			return
+		if path == "/api/chat/session/reset":
+			try:
+				body = self.read_json_body(max_bytes=20_000)
+				cust_id = str(body.get("customer_id", "default_customer"))
+				CONVERSATION_MANAGER.reset_session(cust_id)
+				self.send_json({"ok": True, "customer_id": cust_id})
+			except Exception as exc:
+				self.send_json({"error": str(exc)}, status=400)
+			return
+		if path == "/api/chat/message":
+			try:
+				body = self.read_json_body(max_bytes=64_000)
+				msg = str(body.get("message", "")).strip()[:2000]
+				if not msg:
+					raise ValueError("Please enter a message")
+				cust_id = str(body.get("customer_id") or body.get("session_id") or "default_customer")
+				sim_time = body.get("simulated_time") or body.get("current_time")
+				response_language = body.get("response_language")
+				if response_language is not None and not isinstance(response_language, str):
+					raise ValueError("response_language must be a language code")
+				chunks = retrieve_knowledge(msg)
+				kb_reply = local_knowledge_reply(msg, chunks) if chunks else None
+				result = CONVERSATION_MANAGER.handle_message(
+					customer_id=cust_id,
+					message=msg,
+					current_time=sim_time,
+					support_email=SUPPORT_EMAIL,
+					base_knowledge_reply=kb_reply,
+					preferred_language=response_language or None,
+				)
+				result["sources"] = knowledge_references(chunks) if chunks else []
+				self.send_json(result)
+			except Exception as exc:
+				self.send_json({"error": str(exc)}, status=400)
 			return
 		if not self.session_token():
 			self.send_json({"error": "Please sign in to continue"}, status=401)
@@ -506,21 +950,45 @@ class ChatHandler(SimpleHTTPRequestHandler):
 			self.send_json({"error": str(error)}, status=400)
 			return
 
-		reply = conversation_reply(message)
-		if reply:
+		# Multilingual stateful conversation, entity & sentiment handling
+		cust_id = str(body.get("customer_id") or body.get("session_id") or self.session_token() or "default_customer")
+		sim_time = body.get("simulated_time") or body.get("current_time")
+
+		conv_reply = conversation_reply(message)
+		chunks = [] if conv_reply else retrieve_knowledge(message)
+		gen_reply = None if conv_reply else generated_reply(message, clean_history(body.get("history")), chunks[:2])
+
+		if conv_reply:
 			mode = "conversation"
 			tag = "conversation"
 			references = []
-		else:
-			chunks = retrieve_knowledge(message)
-			reply = generated_reply(message, clean_history(body.get("history")), chunks[:2])
-			mode = "generative" if reply else "local"
-			if not reply:
-				reply = local_knowledge_reply(message, chunks)
-				tag = "retrieved" if chunks else "no_match"
-			else:
-				tag = "generated"
+			kb_base = conv_reply
+		elif gen_reply:
+			mode = "generative"
+			tag = "generated"
 			references = knowledge_references(chunks)
+			kb_base = gen_reply
+		elif chunks:
+			mode = "local"
+			tag = "retrieved"
+			references = knowledge_references(chunks)
+			kb_base = local_knowledge_reply(message, chunks)
+		else:
+			mode = "multilingual"
+			tag = "no_match"
+			references = []
+			kb_base = None
+
+		conv_result = CONVERSATION_MANAGER.handle_message(
+			customer_id=cust_id,
+			message=message,
+			current_time=sim_time,
+			support_email=SUPPORT_EMAIL,
+			base_knowledge_reply=kb_base,
+		)
+		reply = conv_result["reply"]
+		if tag == "no_match" and conv_result["intent"] != "unknown":
+			tag = conv_result["intent"]
 
 		self.send_response(200)
 		self.send_header("Content-Type", "text/event-stream; charset=utf-8")
@@ -534,8 +1002,24 @@ class ChatHandler(SimpleHTTPRequestHandler):
 				"done": True,
 				"mode": mode,
 				"intent": tag,
+				"intent_confidence": conv_result["intent_confidence"],
+				"language": conv_result["language"],
+				"language_confidence": conv_result["language_confidence"],
+				"detected_languages": conv_result["detected_languages"],
+				"is_mixed_language": conv_result["is_mixed_language"],
+				"needs_clarification": conv_result["needs_clarification"],
+				"clarification_reason": conv_result["clarification_reason"],
+				"sub_requests": conv_result["sub_requests"],
+				"entities": conv_result["entities"],
+				"session_id": conv_result["session_id"],
+				"session_status": conv_result["session_status"],
+				"restored_from_summary": conv_result["restored_from_summary"],
+				"restored_summary": conv_result["restored_summary"],
+				"context_message_count": conv_result["context_message_count"],
 				"sources": references,
 				"handoffEmail": SUPPORT_EMAIL if is_human_request(message) else "",
+				"sentiment": conv_result["sentiment"],
+				"escalation": conv_result["escalation"],
 			}
 		)
 
@@ -589,9 +1073,31 @@ class ChatHandler(SimpleHTTPRequestHandler):
 			self.send_json({"error": message}, status=status)
 			return
 		self.send_response(201)
-		self.start_session()
+		self.start_session(username=username)
 		self.send_header("Content-Type", "application/json; charset=utf-8")
-		payload = json.dumps({"ok": True}).encode("utf-8")
+		payload = json.dumps({"ok": True, "username": username}).encode("utf-8")
+		self.send_header("Content-Length", str(len(payload)))
+		self.end_headers()
+		self.wfile.write(payload)
+
+	def reset_password_account(self) -> None:
+		try:
+			body = self.read_json_body()
+			username = body.get("username", "")
+			password = body.get("password", "")
+			if not isinstance(username, str) or not isinstance(password, str):
+				raise ValueError("Enter a username and password")
+		except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as error:
+			self.send_json({"error": str(error)}, status=400)
+			return
+		ok, message = reset_password(username, password)
+		if not ok:
+			self.send_json({"error": message}, status=400)
+			return
+		self.send_response(200)
+		self.start_session(username=username)
+		payload = json.dumps({"ok": True, "username": username, "message": message}).encode("utf-8")
+		self.send_header("Content-Type", "application/json; charset=utf-8")
 		self.send_header("Content-Length", str(len(payload)))
 		self.end_headers()
 		self.wfile.write(payload)
@@ -610,8 +1116,8 @@ class ChatHandler(SimpleHTTPRequestHandler):
 			self.send_json({"error": "Username or password is incorrect"}, status=401)
 			return
 		self.send_response(200)
-		self.start_session()
-		payload = json.dumps({"ok": True}).encode("utf-8")
+		self.start_session(username=username)
+		payload = json.dumps({"ok": True, "username": username}).encode("utf-8")
 		self.send_header("Content-Type", "application/json; charset=utf-8")
 		self.send_header("Content-Length", str(len(payload)))
 		self.end_headers()
@@ -638,6 +1144,7 @@ class ChatHandler(SimpleHTTPRequestHandler):
 
 
 def main() -> None:
+	start_retention_worker(interval_seconds=60.0)
 	server = ThreadingHTTPServer((HOST, PORT), ChatHandler)
 	print(f"Customer service bot is ready at http://{HOST}:{PORT}")
 	print("Reply mode: OpenAI-compatible generation" if API_KEY else "Reply mode: local NLP")
